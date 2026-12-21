@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style/style.css" />
@@ -69,6 +69,10 @@
           <line x1="4" y1="7" x2="20" y2="7" />
           <line x1="4" y1="12" x2="20" y2="12" />
           <line x1="4" y1="17" x2="20" y2="17" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
         </symbol>
       </defs>
     </svg>
@@ -237,7 +241,24 @@
 
     <!-- Conteúdo principal -->
     <main class="main-content">
-      <h1>Visão geral de hoje</h1>
+      <section class="hero">
+        <h1 class="hero-title">
+          <span id="hero-greeting" style="color: inherit">Bom estudo,</span>
+          <span>o progresso é diário.</span>
+        </h1>
+        <div class="hero-actions">
+          <div class="date-chip">
+            <div class="day" id="hero-day">--</div>
+            <div class="txt" id="hero-date">Hoje</div>
+          </div>
+          <a href="./pages/questoes.html" class="btn-primary">
+            Gerar simulado
+            <svg class="menu-icon" aria-hidden="true">
+              <use href="#i-arrow" />
+            </svg>
+          </a>
+        </div>
+      </section>
 
       <section class="stats-grid" aria-label="Resumo do dia">
         <div class="card featured">
@@ -259,6 +280,34 @@
       </section>
 
       <section class="metrics-container">
+        <div class="card orb-card">
+          <div class="card-header" style="width: 100%">
+            <h3>Aproveitamento</h3>
+            <small>Hoje</small>
+          </div>
+          <div
+            class="orb"
+            id="orb"
+            role="img"
+            aria-label="Aproveitamento de hoje"
+          >
+            <div class="orb-arc"></div>
+            <svg
+              class="orb-ecg"
+              viewBox="0 0 200 40"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 20 H60 L68 20 L74 6 L82 34 L88 20 H120 L128 20 L134 10 L140 28 L146 20 H200"
+              />
+            </svg>
+            <span class="orb-core" id="orb-pct">0%</span>
+          </div>
+          <h2 id="orb-title">Pronto para começar</h2>
+          <p id="orb-sub">Resolva questões para ver o arco preencher.</p>
+        </div>
+
         <div class="card chart-card">
           <div class="card-header">
             <h3>Desempenho semanal</h3>

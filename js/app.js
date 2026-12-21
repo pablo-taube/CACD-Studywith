@@ -53,18 +53,39 @@
             return data || [];
         }
 
-        /* — Cards de hoje — */
+        /* — Hero e Cards de hoje — */
+        function renderHero() {
+            const agora = new Date();
+            const h = agora.getHours();
+            const saudacao = h < 12 ? 'Bom dia,' : h < 18 ? 'Boa tarde,' : 'Boa noite,';
+            setTexto('hero-greeting', saudacao);
+            setTexto('hero-day', agora.getDate());
+            const dia = agora.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+            const mes = agora.toLocaleDateString('pt-BR', { month: 'long' });
+            setTexto('hero-date', `${dia[0].toUpperCase()}${dia.slice(1)},\n${mes[0].toUpperCase()}${mes.slice(1)}`);
+        }
+
         function renderStats() {
             const doDia = resolucoes.filter((r) => r.data === dataLocalISO());
             const acertos = doDia.filter((r) => r.acertou).length;
+            const pct = doDia.length ? Math.round((acertos / doDia.length) * 100) : 0;
+
             setTexto('stat-total-q', doDia.length);
-            setTexto('stat-accuracy', `${doDia.length ? Math.round((acertos / doDia.length) * 100) : 0}%`);
+            setTexto('stat-accuracy', `${pct}%`);
             setTexto('stat-xp', doDia.reduce((soma, r) => soma + (r.xp_ganho || 0), 0));
+
+            // Ilustração central: o arco acompanha o aproveitamento do dia
+            setTexto('orb-pct', `${pct}%`);
+            $('orb')?.style.setProperty('--p', pct);
+            setTexto('orb-title', doDia.length ? `${acertos} de ${doDia.length} certas` : 'Pronto para começar');
+            setTexto('orb-sub', doDia.length ? 'Continue, a constância vale mais.' : 'Resolva questões para ver o arco preencher.');
         }
 
         const renderFlashcards = () => setTexto('stat-flash', state.db.flashcards || 0);
 
         /* — Gráfico semanal — */
+        /* Barras em pílula: dia atual em laranja sólido, demais dias suaves,
+           erros em cinza/escuro. Sem grade pesada, como no design de referência. */
         function renderGrafico() {
             const canvas = $('chartSemanal');
             if (!canvas || typeof Chart === 'undefined') return;
@@ -79,44 +100,49 @@
                 if (dia >= 0 && dia < 7) (r.acertou ? acertos : erros)[dia]++;
             });
 
-            // Cores vindas do CSS: acompanham o tema claro/escuro
+            const hoje = Math.min(Math.max(Math.round((new Date().setHours(0, 0, 0, 0) - segunda) / 86400000), 0), 6);
             const cor = {
-                ok:    lerCssVar('--success', '#6FBF98'),
-                erro:  lerCssVar('--error', '#E29A9A'),
-                texto: lerCssVar('--text-muted', '#64748B'),
-                grade: lerCssVar('--border-color', 'rgba(30,60,90,0.10)'),
-                dica:  lerCssVar('--dark', '#1F2F42'),
+                acento: lerCssVar('--accent', '#E8603C'),
+                escuro: lerCssVar('--chart-2', '#1A1A1A'),
+                texto:  lerCssVar('--text-muted', '#8C8C8C'),
+                grade:  lerCssVar('--border-color', 'rgba(20,20,20,0.07)'),
+                dica:   lerCssVar('--ink', '#1A1A1A'),
             };
-            const fonte = { family: "'Inter', -apple-system, 'Segoe UI', sans-serif", size: 12 };
+            const fonte = { family: "'Outfit', sans-serif", size: 12 };
 
-            const serie = (label, dados, c) => ({
-                label,
-                data: dados,
-                borderColor: c,
-                borderWidth: 2,
-                tension: 0.4,
-                fill: true,
-                backgroundColor: (ctx) => {
-                    const { ctx: g, chartArea } = ctx.chart;
-                    if (!chartArea) return corComAlpha(c, 0.15);
-                    const grad = g.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                    grad.addColorStop(0, corComAlpha(c, 0.28));
-                    grad.addColorStop(1, corComAlpha(c, 0));
-                    return grad;
-                },
-                pointRadius: 0,
-                pointHoverRadius: 5,
-                pointHoverBorderWidth: 2,
-                pointHoverBackgroundColor: c,
-                pointHoverBorderColor: '#fff',
-            });
+            // Gradiente que desvanece para baixo, igual às barras da referência
+            const suave = (ctx) => {
+                const { ctx: g, chartArea } = ctx.chart;
+                if (!chartArea) return corComAlpha(cor.acento, 0.3);
+                const grad = g.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                grad.addColorStop(0, corComAlpha(cor.acento, 0.45));
+                grad.addColorStop(1, corComAlpha(cor.acento, 0.05));
+                return grad;
+            };
 
             grafico?.destroy();
             grafico = new Chart(canvas.getContext('2d'), {
-                type: 'line',
+                type: 'bar',
                 data: {
                     labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-                    datasets: [serie('Acertos', acertos, cor.ok), serie('Erros', erros, cor.erro)],
+                    datasets: [
+                        {
+                            label: 'Acertos',
+                            data: acertos,
+                            backgroundColor: (ctx) => (ctx.dataIndex === hoje ? cor.acento : suave(ctx)),
+                            borderRadius: 999,
+                            borderSkipped: false,
+                            barThickness: 18,
+                        },
+                        {
+                            label: 'Erros',
+                            data: erros,
+                            backgroundColor: corComAlpha(cor.escuro.startsWith('#') ? cor.escuro : '#1A1A1A', 0.85),
+                            borderRadius: 999,
+                            borderSkipped: false,
+                            barThickness: 18,
+                        },
+                    ],
                 },
                 options: {
                     responsive: true,
@@ -133,9 +159,9 @@
                             titleColor: '#fff',
                             bodyColor: 'rgba(255,255,255,0.85)',
                             padding: 10,
-                            cornerRadius: 10,
+                            cornerRadius: 12,
                             usePointStyle: true,
-                            titleFont: { ...fonte, weight: '600' },
+                            titleFont: { ...fonte, weight: '500' },
                             bodyFont: fonte,
                         },
                     },
@@ -202,6 +228,7 @@
         new MutationObserver(renderGrafico)
             .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
+        renderHero();
         window.renderizarRanking = renderRanking;
         atualizar();
     }
