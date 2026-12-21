@@ -597,3 +597,6 @@ tr.disc td { padding: 26px 24px 10px; border-bottom: none; }
 .rev-chip.late { background: var(--accent-soft); color: var(--accent-color); }
 .rev-chip.late b { color: var(--accent-color); }
 .muted { color: var(--text-muted); }
+
+/* ─── 35. QUESTÕES: CONCURSO NO CABEÇALHO ────────────────────────── */
+.q-concurso::before { content: '·'; margin-right: 8px; }

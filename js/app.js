@@ -271,36 +271,43 @@
         }
 
         /* — Filtros — */
-        async function carregarFiltros() {
-            const selectMateria = $('select-materia');
-            const datalist = $('assuntos-sugeridos');
-            if (!sb || !selectMateria || !datalist) return;
+async function carregarFiltros() {
+    const selectMateria = $('select-materia');
+    const selectConcurso = $('select-concurso');
+    const datalist = $('assuntos-sugeridos');
+    if (!sb || !selectMateria || !datalist) return;
 
-            try {
-                const [materias, assuntos] = await Promise.all([
-                    sb.from('lista_filtros').select('materia'),
-                    sb.from('lista_assuntos').select('assunto'),
-                ]);
-                if (materias.data) {
-                    selectMateria.innerHTML = '<option value="">Todas as matérias</option>' +
-                        materias.data.map((m) => `<option value="${escapeHtml(m.materia)}">${escapeHtml(m.materia)}</option>`).join('');
-                }
-                if (assuntos.data) {
-                    datalist.innerHTML = assuntos.data.map((a) => `<option value="${escapeHtml(a.assunto)}">`).join('');
-                }
-            } catch (err) {
-                console.error('Erro ao carregar filtros:', err);
-            }
+    try {
+        const [materias, assuntos, concursos] = await Promise.all([
+            sb.from('lista_filtros').select('materia'),
+            sb.from('lista_assuntos').select('assunto'),
+            sb.from('lista_concursos').select('concurso'),
+        ]);
+        if (materias.data) {
+            selectMateria.innerHTML = '<option value="">Todas as matérias</option>' +
+                materias.data.map((m) => `<option value="${escapeHtml(m.materia)}">${escapeHtml(m.materia)}</option>`).join('');
         }
+        if (assuntos.data) {
+            datalist.innerHTML = assuntos.data.map((a) => `<option value="${escapeHtml(a.assunto)}">`).join('');
+        }
+        if (selectConcurso && concursos.data) {
+            selectConcurso.innerHTML = '<option value="">Todos os concursos</option>' +
+                concursos.data.map((c) => `<option value="${escapeHtml(c.concurso)}">${escapeHtml(c.concurso)}</option>`).join('');
+        }
+    } catch (err) {
+        console.error('Erro ao carregar filtros:', err);
+    }
+}
 
         /* — Geração — */
-        const buscarQuestoes = ({ materia = null, assunto = null, status = 'todas', limite }) =>
-            sb.rpc('get_random_questions', {
-                p_materia: materia || null,
-                p_assunto: assunto || null,
-                p_status: status,
-                p_limite: limite,
-            });
+        const buscarQuestoes = ({ materia = null, assunto = null, status = 'todas', concurso = null, limite }) =>
+    sb.rpc('get_random_questions_concurso', {
+        p_materia: materia || null,
+        p_assunto: assunto || null,
+        p_status: status,
+        p_concurso: concurso || null,
+        p_limite: limite,
+    });
 
         // Fisher–Yates (sort(() => Math.random() - 0.5) gera embaralhamento enviesado)
         function embaralhar(lista) {
@@ -320,6 +327,7 @@
             try {
                 const { data, error } = await buscarQuestoes({
                     materia: $('select-materia').value,
+                    concurso: $('select-concurso').value,
                     assunto: $('set-assunto').value.trim(),
                     status: $('set-status').value,
                     limite: Math.max(parseInt($('set-limite').value, 10) || 10, 1),
@@ -342,6 +350,7 @@
             if (!sb) return showToast('Sem conexão com o servidor.', 'error');
 
             const estilo = $('set-estilo').value;
+            const concurso = $('select-concurso').value;
             setSync('syncing');
             try {
                 const { data: materias, error } = await sb.from('lista_filtros').select('materia');
@@ -353,7 +362,7 @@
                 }
 
                 const resultados = await Promise.all(
-                    materias.map(({ materia }) => buscarQuestoes({ materia, limite: SIM.POR_MATERIA })),
+                    materias.map(({ materia }) => buscarQuestoes({ materia, concurso, limite: SIM.POR_MATERIA })),
                 );
 
                 // Ex.: 404 quando a função RPC não existe no Supabase
@@ -401,6 +410,7 @@
                     <div class="q-header">
                         <div class="q-meta">
                             <span class="q-number">Questão ${i + 1}</span>
+                            ${q.concurso ? `<span class="q-concurso">${escapeHtml(q.concurso)}</span>` : ''}
                             <span class="q-banca">${escapeHtml(q.banca || 'Geral')}</span>
                         </div>
                         <button type="button" class="btn-icon" data-editar="${escapeHtml(q.id)}" aria-label="Editar questão" title="Editar questão">${ICONE_EDITAR}</button>
@@ -491,7 +501,7 @@
         });
 
         /* — Editor — */
-        const CAMPOS_EDITOR = ['id', 'enunciado', 'comentario', 'materia', 'assunto', 'fonte', 'gabarito'];
+        const CAMPOS_EDITOR = ['id', 'enunciado', 'comentario', 'materia', 'assunto', 'fonte', 'gabarito', 'concurso'];
 
         function abrirEditor(id) {
             const q = questoes.find((x) => String(x.id) === String(id));
@@ -516,6 +526,7 @@
                 assunto: $('edit-assunto').value,
                 fonte: $('edit-fonte').value,
                 gabarito: $('edit-gabarito').value.toLowerCase(),
+                concurso: $('edit-concurso').value,
             };
 
             setSync('syncing');
