@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Diplomatique | Revisão</title>
+    <title>Diplomatique | Questões</title>
     <link rel="icon" type="image/x-icon" href="../assets/embassy.png" />
 
     <!-- Aplica o tema salvo antes da renderização (evita "flash" de tema claro) -->
@@ -17,10 +17,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../style/style.css" />
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
   <body>
@@ -69,8 +70,33 @@
           <line x1="4" y1="12" x2="20" y2="12" />
           <line x1="4" y1="17" x2="20" y2="17" />
         </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <line x1="5" y1="12" x2="19" y2="12" />
+          <polyline points="12 5 19 12 12 19" />
+        </symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <line x1="9" y1="6" x2="20" y2="6" />
+          <line x1="9" y1="12" x2="20" y2="12" />
+          <line x1="9" y1="18" x2="20" y2="18" />
+          <circle cx="4.5" cy="6" r="1" />
+          <circle cx="4.5" cy="12" r="1" />
+          <circle cx="4.5" cy="18" r="1" />
+        </symbol>
       </defs>
     </svg>
+
+    <!-- Menu mobile -->
+    <button
+      type="button"
+      class="mobile-menu-toggle"
+      onclick="toggleMobileMenu()"
+      aria-label="Abrir menu"
+    >
+      <span id="hamburger-icon"
+        ><svg class="menu-icon" aria-hidden="true"><use href="#i-menu" /></svg
+      ></span>
+    </button>
+    <div class="sidebar-overlay" onclick="toggleMobileMenu()"></div>
 
     <!-- Modal de autenticação -->
     <div
@@ -206,19 +232,6 @@
       </div>
     </div>
 
-    <!-- Menu mobile -->
-    <button
-      type="button"
-      class="mobile-menu-toggle"
-      onclick="toggleMobileMenu()"
-      aria-label="Abrir menu"
-    >
-      <span id="hamburger-icon"
-        ><svg class="menu-icon" aria-hidden="true"><use href="#i-menu" /></svg
-      ></span>
-    </button>
-    <div class="sidebar-overlay" onclick="toggleMobileMenu()"></div>
-
     <!-- Barra lateral -->
     <aside class="sidebar" id="sidebar">
       <div class="logo">
@@ -247,7 +260,7 @@
             <use href="#i-dashboard" /></svg
           >Dashboard</a
         >
-        <a href="revisao.html" class="menu-item active" aria-current="page"
+        <a href="revisao.html" class="menu-item"
           ><svg class="menu-icon" aria-hidden="true"><use href="#i-book" /></svg
           >Revisão</a
         >
@@ -256,9 +269,13 @@
             <use href="#i-layers" /></svg
           >Flashcards</a
         >
-        <a href="questoes.html" class="menu-item"
+        <a href="questoes.html" class="menu-item active" aria-current="page"
           ><svg class="menu-icon" aria-hidden="true"><use href="#i-file" /></svg
           >Questões</a
+        >
+        <a href="edital.html" class="menu-item"
+          ><svg class="menu-icon" aria-hidden="true"><use href="#i-list" /></svg
+          >Edital</a
         >
       </nav>
 
@@ -292,30 +309,147 @@
 
     <!-- Conteúdo principal -->
     <main class="main-content">
-      <h1>Área de revisão</h1>
+      <div class="page-header">
+        <h1>Simulado inteligente</h1>
+        <div class="status-chip">
+          <span class="status-dot"></span>
+          <span>Servidor ativo</span>
+          <span class="sep"></span>
+          <span
+            >Uso do banco:
+            <strong id="db-storage-val">Carregando…</strong></span
+          >
+        </div>
+      </div>
 
-      <div class="page-narrow">
-        <div class="config-panel">
-          <textarea
-            id="revisao-input"
-            class="code-input"
-            aria-label="HTML do conteúdo de revisão"
-            placeholder="Cole aqui o HTML do conteúdo de revisão…"
-          ></textarea>
-          <div class="panel-actions">
-            <button
-              type="button"
-              class="btn-primary"
-              onclick="renderGeneric('revisao-input', 'revisao-out')"
-            >
-              Renderizar conteúdo
-            </button>
+      <div class="questoes-header-grid">
+        <div class="config-panel collapsed" id="config-panel">
+          <h2
+            class="config-title"
+            onclick="toggleConfig()"
+            role="button"
+            tabindex="0"
+            onkeydown="
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleConfig();
+              }
+            "
+          >
+            Configurar simulado <span id="accordion-icon">▼</span>
+          </h2>
+
+          <div id="config-content">
+            <div class="config-grid config-grid--3">
+              <div class="field-group">
+                <label class="field-label" for="set-estilo">Banca</label>
+                <select id="set-estilo" class="field">
+                  <option value="cespe">CESPE (C/E)</option>
+                  <option value="fgv">FGV (A-E)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-status">Questões</label>
+                <select id="set-status" class="field">
+                  <option value="todas">Todas as questões</option>
+                  <option value="nunca">Inéditas (nunca resolvidas)</option>
+                  <option value="erradas">Revisão (errei recentemente)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-limite">Quantidade</label>
+                <input
+                  type="number"
+                  id="set-limite"
+                  class="field"
+                  placeholder="Ex.: 20"
+                  min="1"
+                />
+              </div>
+            </div>
+
+            <div class="config-grid config-grid--2">
+              <div class="field-group">
+                <label class="field-label" for="select-materia">Matéria</label>
+                <select id="select-materia" class="field">
+                  <option value="">Carregando matérias…</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="set-assunto">Assunto</label>
+                <input
+                  type="text"
+                  id="set-assunto"
+                  class="field"
+                  list="assuntos-sugeridos"
+                  placeholder="Digite ou selecione"
+                />
+                <datalist id="assuntos-sugeridos"></datalist>
+              </div>
+            </div>
+
+            <div class="config-actions">
+              <button
+                type="button"
+                onclick="processQuestions()"
+                class="btn-primary"
+              >
+                Gerar simulado filtrado
+                <svg class="menu-icon" aria-hidden="true">
+                  <use href="#i-arrow" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onclick="gerarSimuladoGeral()"
+                class="btn-secondary"
+              >
+                Gerar simulado geral
+              </button>
+            </div>
           </div>
         </div>
 
-        <div id="revisao-out" class="q-container reading-content"></div>
+        <!-- Placar: cartão escuro, equivalente ao painel "AI Risk Analysis" -->
+        <div id="simulado-score-box" class="card-score-compact">
+          <div class="score-data">
+            <div class="score-head">
+              <span class="score-label">Acertos</span>
+              <button
+                type="button"
+                onclick="location.reload()"
+                class="btn-mini-reset"
+              >
+                Reset
+              </button>
+            </div>
+            <div class="score-main-val">
+              <span id="score-acertos">0</span
+              ><small>/ <span id="score-total-q">0</span></small>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-details score-footer">
+              <span>Erros <strong id="score-erros">0</strong></span>
+              <span>Aproveitamento <strong id="score-pct">—</strong></span>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <div id="questions-render" class="questoes-lista-total"></div>
     </main>
+
+    <!-- Timer -->
+    <div class="timer-widget">
+      <p class="timer-label">Timer</p>
+      <div class="timer-clock" id="clock">00:00:00</div>
+      <div class="timer-actions">
+        <button type="button" onclick="toggleTimer()" id="btn-timer">
+          Iniciar
+        </button>
+        <button type="button" onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
     <script src="../js/core.js"></script>
     <script src="../js/app.js"></script>
   </body>

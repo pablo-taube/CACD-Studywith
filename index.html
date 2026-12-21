@@ -74,6 +74,14 @@
           <line x1="5" y1="12" x2="19" y2="12" />
           <polyline points="12 5 19 12 12 19" />
         </symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <line x1="9" y1="6" x2="20" y2="6" />
+          <line x1="9" y1="12" x2="20" y2="12" />
+          <line x1="9" y1="18" x2="20" y2="18" />
+          <circle cx="4.5" cy="6" r="1" />
+          <circle cx="4.5" cy="12" r="1" />
+          <circle cx="4.5" cy="18" r="1" />
+        </symbol>
       </defs>
     </svg>
 
@@ -209,6 +217,10 @@
           ><svg class="menu-icon" aria-hidden="true"><use href="#i-file" /></svg
           >Questões</a
         >
+        <a href="./pages/edital.html" class="menu-item"
+          ><svg class="menu-icon" aria-hidden="true"><use href="#i-list" /></svg
+          >Edital</a
+        >
       </nav>
 
       <div class="menu-group menu-group-bottom">
@@ -242,21 +254,31 @@
     <!-- Conteúdo principal -->
     <main class="main-content">
       <section class="hero">
-        <h1 class="hero-title">
-          <span id="hero-greeting" style="color: inherit">Bom estudo,</span>
-          <span>o progresso é diário.</span>
-        </h1>
-        <div class="hero-actions">
-          <div class="date-chip">
-            <div class="day" id="hero-day">--</div>
-            <div class="txt" id="hero-date">Hoje</div>
+        <div class="hero-main">
+          <h1 class="hero-title">
+            <span id="hero-greeting" style="color: inherit">Bom estudo,</span>
+            <span>o progresso é diário.</span>
+          </h1>
+          <div class="hero-actions">
+            <div class="date-chip">
+              <div class="day" id="hero-day">--</div>
+              <div class="txt" id="hero-date">Hoje</div>
+            </div>
+            <a href="./pages/questoes.html" class="btn-primary">
+              Gerar simulado
+              <svg class="menu-icon" aria-hidden="true">
+                <use href="#i-arrow" />
+              </svg>
+            </a>
           </div>
-          <a href="./pages/questoes.html" class="btn-primary">
-            Gerar simulado
-            <svg class="menu-icon" aria-hidden="true">
-              <use href="#i-arrow" />
-            </svg>
-          </a>
+        </div>
+
+        <div class="countdown" role="timer" aria-live="off">
+          <strong id="countdown-dias">--</strong>
+          <div>
+            <span id="countdown-label">dias para a prova</span>
+            <small id="countdown-sub">18/04/2027</small>
+          </div>
         </div>
       </section>
 
@@ -338,5 +360,37 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="./js/core.js"></script>
     <script src="./js/app.js"></script>
+    <script>
+      // Contagem regressiva até a prova (18/04/2027, horário local)
+      (() => {
+        const alvo = new Date(2027, 3, 18);
+        const h = new Date();
+        const dias = Math.round(
+          (alvo - new Date(h.getFullYear(), h.getMonth(), h.getDate())) /
+            86400000,
+        );
+        const set = (id, t) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = t;
+        };
+        set("countdown-dias", dias > 0 ? dias : dias === 0 ? "Hoje" : "—");
+        set(
+          "countdown-label",
+          dias > 1
+            ? "dias para a prova"
+            : dias === 1
+              ? "dia para a prova"
+              : dias === 0
+                ? "é o dia da prova!"
+                : "prova realizada",
+        );
+        set(
+          "countdown-sub",
+          dias > 7
+            ? `18/04/2027 · cerca de ${Math.round(dias / 7)} semanas`
+            : "18/04/2027",
+        );
+      })();
+    </script>
   </body>
 </html>
