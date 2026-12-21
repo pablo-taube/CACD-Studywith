@@ -1,15 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════
    DIPLOMATIQUE — edital.js
    Página "Edital verticalizado". Requer core.js, app.js e edital-data.js.
-   O progresso fica em state.db.edital (sincroniza com a nuvem pelo
-   saveDB do core.js) e em uma cópia local de segurança.
+   Catálogo: tabelas edital_disciplinas / edital_assuntos (Supabase), com
+   js/edital-data.js como reserva offline. Progresso: tabela edital_progresso
+   (uma linha por usuário e assunto) + cópia local de segurança.
    ═══════════════════════════════════════════════════════════════════ */
 (() => {
     'use strict';
 
-    if (!window.App || !window.EDITAL || !document.getElementById('ed-body')) return;
-    const { state, $, onReady, saveDB, escapeHtml, dataLocalISO, store } = window.App;
-    const { disciplinas, itens } = window.EDITAL;
+    if (!window.App || !document.getElementById('ed-body')) return;
+    const { sb, state, $, onReady, setSync, showToast, escapeHtml, dataLocalISO, store } = window.App;
+    let disciplinas = [];
+    let itens = [];
 
     const BACKUP = 'donezo_edital_backup';
     const STATUS = [['pendente', 'Pendente'], ['estudando', 'Estudando'], ['revisando', 'Revisando'], ['finalizado', 'Finalizado']];
@@ -20,23 +22,106 @@
     const filtro = { disc: 'todas', status: 'todos', prio: 'todas', busca: '' };
     let dados = {};
 
-    /* — Índices — */
-    const porId = new Map(itens.map((i) => [i.id, i]));
-    const folhas = itens.filter((i) => i.folha);
-    const folhasDe = {};   // id do grupo -> ids das folhas descendentes
-    itens.filter((i) => !i.folha).forEach((g) => {
-        folhasDe[g.id] = folhas.filter((f) => f.disc === g.disc && f.num.startsWith(`${g.num}.`)).map((f) => f.id);
-    });
+    /* — Índices (montados depois de carregar o catálogo) — */
+    let porId = new Map();
+    let folhas = [];
+    let folhasDe = {};   // id do grupo -> ids das folhas descendentes
+    function montarIndices() {
+        porId = new Map(itens.map((i) => [i.id, i]));
+        folhas = itens.filter((i) => i.folha);
+        folhasDe = {};
+        itens.filter((i) => !i.folha).forEach((g) => {
+            folhasDe[g.id] = folhas.filter((f) => f.disc === g.disc && f.num.startsWith(`${g.num}.`)).map((f) => f.id);
+        });
+    }
 
     /* — Dados — */
     const get = (id) => ({ ...PADRAO, ...dados[id] });
+    /* — Gravação no Supabase (em lote, só o que mudou) — */
+    const sujos = new Set();
     let timer = null;
+
+    const linhaRemota = (id) => {
+        const r = get(id);
+        return {
+            user_id: state.session.user.id, assunto_id: id, status: r.s, prioridade: r.p,
+            primeiro_estudo: r.d || null, acertos: r.a, erros: r.e, updated_at: new Date().toISOString(),
+        };
+    };
+
+    async function enviar() {
+        if (!sb || !state.session || !sujos.size) return;
+        const ids = [...sujos];
+        sujos.clear();
+        setSync('syncing');
+        const { error } = await sb.from('edital_progresso')
+            .upsert(ids.map(linhaRemota), { onConflict: 'user_id,assunto_id' });
+        if (error) {
+            console.error('Erro ao salvar o edital no Supabase:', error);
+            ids.forEach((id) => sujos.add(id));          // tenta de novo na próxima alteração
+            setSync('offline');
+            showToast('Não foi possível salvar na nuvem. Seus dados estão guardados neste dispositivo.', 'error');
+            return;
+        }
+        setSync('synced');
+    }
+
     function set(id, patch) {
         dados[id] = { ...get(id), ...patch };
-        state.db.edital = dados;
-        store.set(BACKUP, JSON.stringify(dados));
+        store.set(BACKUP, JSON.stringify(dados));        // cópia local imediata
+        sujos.add(id);
         clearTimeout(timer);
-        timer = setTimeout(saveDB, 500);
+        timer = setTimeout(enviar, 600);
+    }
+
+    /* — Carregamento — */
+    async function carregarCatalogo() {
+        if (sb) {
+            try {
+                const [d, a] = await Promise.all([
+                    sb.from('edital_disciplinas').select('id,nome,curto,bloco').order('ordem'),
+                    sb.from('edital_assuntos').select('id,disciplina_id,num,texto,nivel,pai_id,folha').order('ordem'),
+                ]);
+                if (d.error || a.error) console.error('Erro ao ler o catálogo do edital:', d.error || a.error);
+                else if (d.data.length && a.data.length) {
+                    disciplinas = d.data;
+                    itens = a.data.map((x) => ({
+                        id: x.id, disc: x.disciplina_id, num: x.num, texto: x.texto,
+                        nivel: x.nivel, pai: x.pai_id, folha: x.folha,
+                    }));
+                    return;
+                }
+            } catch (err) {
+                console.error('Falha ao ler o catálogo do edital:', err);
+            }
+        }
+        // Reserva: arquivo local (tabelas ainda não criadas, sem conexão etc.)
+        ({ disciplinas = [], itens = [] } = window.EDITAL || {});
+    }
+
+    async function carregarProgresso() {
+        let local = {};
+        try { local = JSON.parse(store.get(BACKUP) || 'null') || state.db.edital || {}; }
+        catch { local = state.db.edital || {}; }
+        if (!sb || !state.session) return local;
+
+        const { data, error } = await sb.from('edital_progresso')
+            .select('assunto_id,status,prioridade,primeiro_estudo,acertos,erros')
+            .eq('user_id', state.session.user.id);
+        if (error) {
+            console.error('Erro ao ler o progresso do edital:', error);
+            showToast('Não foi possível ler seu progresso na nuvem. Usando os dados deste dispositivo.', 'error');
+            return local;
+        }
+        if (!data.length) {                               // primeiro acesso: envia o que já existia aqui
+            Object.keys(local).forEach((id) => { if (porId.has(id)) sujos.add(id); });
+            return local;
+        }
+        const remoto = {};
+        data.forEach((r) => {
+            remoto[r.assunto_id] = { s: r.status, p: r.prioridade, d: r.primeiro_estudo || '', a: r.acertos, e: r.erros };
+        });
+        return remoto;
     }
 
     /* — Utilitários — */
@@ -214,18 +299,18 @@
     }
 
     /* — Início — */
-    onReady(() => {
-        let salvo = state.db.edital && Object.keys(state.db.edital).length ? state.db.edital : null;
-        if (!salvo) {
-            // Reset do banco (ou nuvem vazia): recupera a cópia local
-            try { salvo = JSON.parse(store.get(BACKUP) || 'null'); } catch { salvo = null; }
-            if (salvo) { state.db.edital = salvo; saveDB(); }
-        }
-        dados = salvo || {};
-        state.db.edital = dados;
+    onReady(async () => {
+        $('ed-body').innerHTML = '<tr><td colspan="9" class="vazio">Carregando edital…</td></tr>';
+        await carregarCatalogo();
+        montarIndices();
+        dados = await carregarProgresso();
+        store.set(BACKUP, JSON.stringify(dados));
 
         renderChips();
         ligarEventos();
         renderLista();
+        if (sujos.size) enviar();                         // migração do que já estava só neste dispositivo
+
+        document.addEventListener('visibilitychange', () => { if (document.hidden) enviar(); });
     });
 })();
