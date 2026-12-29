@@ -340,133 +340,137 @@
         </div>
       </div>
 
-      <div class="questoes-header-grid">
-        <div class="config-panel collapsed" id="config-panel">
-          <h2
-            class="config-title"
-            onclick="toggleConfig()"
-            role="button"
-            tabindex="0"
-            onkeydown="
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                toggleConfig();
-              }
-            "
-          >
-            Configurar simulado <span id="accordion-icon">▼</span>
-          </h2>
+      <div class="questoes-layout">
+        <div class="questoes-main">
+          <div class="config-panel collapsed" id="config-panel">
+            <h2
+              class="config-title"
+              onclick="toggleConfig()"
+              role="button"
+              tabindex="0"
+              onkeydown="
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  toggleConfig();
+                }
+              "
+            >
+              Configurar simulado <span id="accordion-icon">▼</span>
+            </h2>
 
-          <div id="config-content">
-            <div class="config-grid config-grid--3">
-              <div class="field-group">
-                <label class="field-label" for="set-estilo">Banca</label>
-                <select id="set-estilo" class="field">
-                  <option value="cespe">CESPE (C/E)</option>
-                  <option value="fgv">FGV (A-E)</option>
-                </select>
+            <div id="config-content">
+              <div class="config-grid config-grid--3">
+                <div class="field-group">
+                  <label class="field-label" for="set-estilo">Banca</label>
+                  <select id="set-estilo" class="field">
+                    <option value="cespe">CESPE (C/E)</option>
+                    <option value="fgv">FGV (A-E)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="set-status">Questões</label>
+                  <select id="set-status" class="field">
+                    <option value="todas">Todas as questões</option>
+                    <option value="nunca">Inéditas (nunca resolvidas)</option>
+                    <option value="erradas">
+                      Revisão (errei recentemente)
+                    </option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="set-limite">Quantidade</label>
+                  <input
+                    type="number"
+                    id="set-limite"
+                    class="field"
+                    placeholder="Ex.: 20"
+                    min="1"
+                  />
+                </div>
               </div>
-              <div class="field-group">
-                <label class="field-label" for="set-status">Questões</label>
-                <select id="set-status" class="field">
-                  <option value="todas">Todas as questões</option>
-                  <option value="nunca">Inéditas (nunca resolvidas)</option>
-                  <option value="erradas">Revisão (errei recentemente)</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="set-limite">Quantidade</label>
-                <input
-                  type="number"
-                  id="set-limite"
-                  class="field"
-                  placeholder="Ex.: 20"
-                  min="1"
-                />
-              </div>
-            </div>
 
-            <div class="config-grid config-grid--2">
-              <div class="field-group">
-                <label class="field-label" for="select-concurso"
-                  >Concurso</label
+              <div class="config-grid config-grid--2">
+                <div class="field-group">
+                  <label class="field-label" for="select-concurso"
+                    >Concurso</label
+                  >
+                  <select id="select-concurso" class="field">
+                    <option value="">Todos os concursos</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="select-materia"
+                    >Matéria</label
+                  >
+                  <select id="select-materia" class="field">
+                    <option value="">Carregando matérias…</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="set-assunto">Assunto</label>
+                  <input
+                    type="text"
+                    id="set-assunto"
+                    class="field"
+                    list="assuntos-sugeridos"
+                    placeholder="Digite ou selecione"
+                  />
+                  <datalist id="assuntos-sugeridos"></datalist>
+                </div>
+              </div>
+
+              <div class="config-actions">
+                <button
+                  type="button"
+                  onclick="processQuestions()"
+                  class="btn-primary"
                 >
-                <select id="select-concurso" class="field">
-                  <option value="">Todos os concursos</option>
-                </select>
+                  Gerar simulado filtrado
+                  <svg class="menu-icon" aria-hidden="true">
+                    <use href="#i-arrow" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="gerarSimuladoGeral()"
+                  class="btn-secondary"
+                >
+                  Gerar simulado geral
+                </button>
               </div>
-              <div class="field-group">
-                <label class="field-label" for="select-materia">Matéria</label>
-                <select id="select-materia" class="field">
-                  <option value="">Carregando matérias…</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="set-assunto">Assunto</label>
-                <input
-                  type="text"
-                  id="set-assunto"
-                  class="field"
-                  list="assuntos-sugeridos"
-                  placeholder="Digite ou selecione"
-                />
-                <datalist id="assuntos-sugeridos"></datalist>
-              </div>
-            </div>
-
-            <div class="config-actions">
-              <button
-                type="button"
-                onclick="processQuestions()"
-                class="btn-primary"
-              >
-                Gerar simulado filtrado
-                <svg class="menu-icon" aria-hidden="true">
-                  <use href="#i-arrow" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onclick="gerarSimuladoGeral()"
-                class="btn-secondary"
-              >
-                Gerar simulado geral
-              </button>
             </div>
           </div>
+
+          <div id="questions-render" class="questoes-lista-total"></div>
         </div>
 
-        <!-- Placar: cartão escuro, equivalente ao painel "AI Risk Analysis" -->
-        <div id="simulado-score-box" class="card-score-compact">
-          <div class="score-data">
-            <div class="score-head">
-              <span class="score-label">Acertos</span>
-              <button
-                type="button"
-                onclick="location.reload()"
-                class="btn-mini-reset"
-              >
-                Reset
-              </button>
-            </div>
-            <div class="score-main-val">
-              <span id="score-acertos">0</span
-              ><small>/ <span id="score-total-q">0</span></small>
-            </div>
-            <div class="score-divider"></div>
-            <div class="score-details score-footer">
-              <span>Erros <strong id="score-erros">0</strong></span>
-              <span>Aproveitamento <strong id="score-pct">—</strong></span>
+        <!-- Coluna lateral: placar e timer acompanham a rolagem -->
+        <aside class="questoes-aside" aria-label="Placar e cronômetro">
+          <!-- Placar: cartão escuro, equivalente ao painel "AI Risk Analysis" -->
+          <div id="simulado-score-box" class="card-score-compact">
+            <div class="score-data">
+              <div class="score-head">
+                <span class="score-label">Acertos</span>
+                <button
+                  type="button"
+                  onclick="location.reload()"
+                  class="btn-mini-reset"
+                >
+                  Reset
+                </button>
+              </div>
+              <div class="score-main-val">
+                <span id="score-acertos">0</span
+                ><small>/ <span id="score-total-q">0</span></small>
+              </div>
+              <div class="score-divider"></div>
+              <div class="score-details score-footer">
+                <span>Erros <strong id="score-erros">0</strong></span>
+                <span>Aproveitamento <strong id="score-pct">—</strong></span>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="questoes-body-grid">
-        <div id="questions-render" class="questoes-lista-total"></div>
-
-        <!-- Timer: fica ao lado das questões, acompanhando a rolagem -->
-        <aside class="questoes-aside" aria-label="Cronômetro">
           <div class="timer-widget">
             <p class="timer-label">Timer</p>
             <div class="timer-clock" id="clock">00:00:00</div>
