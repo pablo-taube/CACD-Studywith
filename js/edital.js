@@ -17,7 +17,8 @@
     const STATUS = [['pendente', 'Pendente'], ['estudando', 'Estudando'], ['revisando', 'Revisando'], ['finalizado', 'Finalizado']];
     const PRIO = [['normal', 'Normal'], ['importante', 'Importante'], ['prioritario', 'Prioritário'], ['urgente', 'Urgente']];
     const REV_DIAS = [7, 15, 30];
-    const PADRAO = Object.freeze({ s: 'pendente', p: 'normal', d: '', a: 0, e: 0 });
+    // v = datas de revisão ajustadas à mão (vazio = automática: 1º estudo + 7/15/30 dias)
+    const PADRAO = Object.freeze({ s: 'pendente', p: 'normal', d: '', v: ['', '', ''], a: 0, e: 0 });
 
     const filtro = { disc: 'todas', status: 'todos', prio: 'todas', busca: '' };
     let dados = {};
@@ -45,7 +46,8 @@
         const r = get(id);
         return {
             user_id: state.session.user.id, assunto_id: id, status: r.s, prioridade: r.p,
-            primeiro_estudo: r.d || null, acertos: r.a, erros: r.e, updated_at: new Date().toISOString(),
+            primeiro_estudo: r.d || null, revisao_1: r.v[0] || null, revisao_2: r.v[1] || null, revisao_3: r.v[2] || null,
+            acertos: r.a, erros: r.e, updated_at: new Date().toISOString(),
         };
     };
 
@@ -106,7 +108,7 @@
         if (!sb || !state.session) return local;
 
         const { data, error } = await sb.from('edital_progresso')
-            .select('assunto_id,status,prioridade,primeiro_estudo,acertos,erros')
+            .select('assunto_id,status,prioridade,primeiro_estudo,revisao_1,revisao_2,revisao_3,acertos,erros')
             .eq('user_id', state.session.user.id);
         if (error) {
             console.error('Erro ao ler o progresso do edital:', error);
@@ -119,7 +121,10 @@
         }
         const remoto = {};
         data.forEach((r) => {
-            remoto[r.assunto_id] = { s: r.status, p: r.prioridade, d: r.primeiro_estudo || '', a: r.acertos, e: r.erros };
+            remoto[r.assunto_id] = {
+                s: r.status, p: r.prioridade, d: r.primeiro_estudo || '',
+                v: [r.revisao_1 || '', r.revisao_2 || '', r.revisao_3 || ''], a: r.acertos, e: r.erros,
+            };
         });
         return remoto;
     }
@@ -141,14 +146,23 @@
     const numHtml = (campo, valor, rotulo) =>
         `<input type="number" min="0" inputmode="numeric" class="cell-input" data-campo="${campo}" placeholder="0" aria-label="${rotulo}"${valor ? ` value="${valor}"` : ''}>`;
 
+    // Data efetiva de cada revisão: a ajustada à mão ou 1º estudo + 7/15/30 dias
+    const dataAuto = (r, i) => (r.d ? dataLocalISO(addDias(r.d, REV_DIAS[i])) : '');
+    const dataRevisao = (r, i) => r.v[i] || dataAuto(r, i);
+
     function revisoesHtml(r) {
-        if (!r.d) return '<span class="muted">—</span>';
+        const datas = REV_DIAS.map((_, i) => dataRevisao(r, i));
+        if (!datas.some(Boolean)) return '<span class="muted">—</span>';
         const hoje = dataLocalISO();
-        return REV_DIAS.map((n) => {
-            const dt = addDias(r.d, n);
-            const atrasada = dataLocalISO(dt) < hoje && r.s !== 'finalizado';
-            return `<span class="rev-chip${atrasada ? ' late' : ''}"><b>${n}d</b>${fmt(dt)}</span>`;
+        const chips = REV_DIAS.map((n, i) => {
+            const atrasada = datas[i] && datas[i] < hoje && r.s !== 'finalizado';
+            return `<label class="rev-edit${atrasada ? ' late' : ''}${r.v[i] ? ' custom' : ''}"${r.v[i] ? ' title="Data ajustada manualmente"' : ''}>` +
+                `<b>${n}d</b><input type="date" class="rev-input" data-campo="v" data-i="${i}" value="${datas[i]}" aria-label="Revisão de ${n} dias"></label>`;
         }).join('');
+        const restaurar = r.v.some(Boolean)
+            ? '<button type="button" class="rev-reset" data-reset title="Restaurar datas automáticas" aria-label="Restaurar datas automáticas">↺</button>'
+            : '';
+        return chips + restaurar;
     }
 
     const celulaAssunto = (it) =>
@@ -267,13 +281,30 @@
             const el = e.target;
             const tr = el.closest('tr.folha');
             const campo = el.dataset.campo;
-            if (!tr || !['s', 'p', 'd'].includes(campo)) return;
-            const patch = { [campo]: el.value };
+            if (!tr || !['s', 'p', 'd', 'v'].includes(campo)) return;
+            let patch;
+            if (campo === 'v') {
+                // Revisão ajustada: igual à automática (ou vazia) volta a ser automática
+                const r = get(tr.dataset.id);
+                const i = Number(el.dataset.i);
+                const v = [...r.v];
+                v[i] = el.value === dataAuto(r, i) ? '' : el.value;
+                patch = { v };
+            } else {
+                patch = { [campo]: el.value };
+            }
             // Primeira vez em "Estudando": registra a data (editável depois)
             if (campo === 's' && el.value === 'estudando' && !get(tr.dataset.id).d) patch.d = dataLocalISO();
             set(tr.dataset.id, patch);
             sincronizarLinha(tr);
             atualizarResumos();
+        });
+
+        corpo.addEventListener('click', (e) => {
+            const tr = e.target.closest('[data-reset]')?.closest('tr.folha');
+            if (!tr) return;
+            set(tr.dataset.id, { v: ['', '', ''] });       // volta às datas automáticas
+            sincronizarLinha(tr);
         });
 
         corpo.addEventListener('input', (e) => {

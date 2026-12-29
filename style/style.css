@@ -600,3 +600,36 @@ tr.disc td { padding: 26px 24px 10px; border-bottom: none; }
 
 /* ─── 35. QUESTÕES: CONCURSO NO CABEÇALHO ────────────────────────── */
 .q-concurso::before { content: '·'; margin-right: 8px; }
+
+/* ─── 36. BARRA LATERAL RECOLHÍVEL (desktop) ─────────────────────── */
+.sidebar-collapse { position: absolute; top: 34px; right: -14px; z-index: 5; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: none; border-radius: 50%; background: var(--white); color: var(--text-muted); box-shadow: var(--shadow-md); cursor: pointer; transition: transform 0.25s, color 0.2s; }
+.sidebar-collapse:hover { color: var(--accent-color); }
+.sidebar-collapse .menu-icon { width: 14px; height: 14px; stroke-width: 2; }
+@media (max-width: 768px) { .sidebar-collapse { display: none; } }
+@media (min-width: 769px) {
+    .sidebar { transition: width 0.25s ease, padding 0.25s ease; }
+    [data-sidebar="collapsed"] .sidebar { width: 76px; padding-left: 10px; padding-right: 10px; }
+    [data-sidebar="collapsed"] .sidebar-collapse { transform: rotate(180deg); }
+    [data-sidebar="collapsed"] .sidebar .logo,
+    [data-sidebar="collapsed"] .sidebar .menu-item { font-size: 0; gap: 0; justify-content: center; padding-left: 0; padding-right: 0; }
+    [data-sidebar="collapsed"] .sidebar .menu-label,
+    [data-sidebar="collapsed"] .sidebar #sync-text,
+    [data-sidebar="collapsed"] .sidebar #theme-text { display: none; }
+    [data-sidebar="collapsed"] .sidebar .sync-status,
+    [data-sidebar="collapsed"] .sidebar .theme-switch { justify-content: center; padding-left: 0; padding-right: 0; }
+}
+
+/* ─── 37. EDITAL: REVISÕES EDITÁVEIS ─────────────────────────────── */
+.edital-tbl { min-width: 1480px; }
+.c-rev { min-width: 420px; }
+.rev-edit { display: inline-flex; align-items: center; gap: 6px; margin: 2px 4px 2px 0; padding: 2px 6px 2px 10px; border-radius: 999px; background: var(--answer-bg); font-size: 12px; color: var(--text-muted); }
+.rev-edit b { font-weight: 500; color: var(--text-main); }
+.rev-edit:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
+.rev-edit.late { background: var(--accent-soft); color: var(--accent-color); }
+.rev-edit.late b { color: var(--accent-color); }
+.rev-edit.custom b::after { content: '•'; margin-left: 3px; color: var(--accent); }
+.rev-input { width: 104px; padding: 3px 0; border: none; background: transparent; color: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rev-input:focus { outline: none; }
+[data-theme="dark"] .rev-input { color-scheme: dark; }
+.rev-reset { padding: 2px 7px; border: none; border-radius: 50%; background: none; color: var(--text-muted); font-size: 14px; cursor: pointer; }
+.rev-reset:hover { color: var(--accent-color); background: var(--accent-soft); }

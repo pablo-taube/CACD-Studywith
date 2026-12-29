@@ -18,6 +18,10 @@
         "data-theme",
         localStorage.getItem("donezo_theme") || "light",
       );
+      document.documentElement.setAttribute(
+        "data-sidebar",
+        localStorage.getItem("donezo_sidebar") || "expanded",
+      );
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />

@@ -11,7 +11,7 @@
     const CONFIG = Object.freeze({
         SUPABASE_URL: 'https://ozhtjngfedtslwgeafyv.supabase.co',
         SUPABASE_KEY: 'sb_publishable_nP-XLqixj7YPWh1AoDFfAQ_JHQSlRF-',   // chave pública: proteja os dados com RLS
-        STORAGE: Object.freeze({ THEME: 'donezo_theme', DB: 'donezo_db' }),
+        STORAGE: Object.freeze({ THEME: 'donezo_theme', DB: 'donezo_db', SIDEBAR: 'donezo_sidebar' }),
         SYNC_SETTLE_MS: 600,
         MOBILE_MAX_WIDTH: 768,
     });
@@ -261,6 +261,42 @@
         });
     }
 
+    function aplicarSidebar(colapsada, persistir = true) {
+    document.documentElement.setAttribute('data-sidebar', colapsada ? 'collapsed' : 'expanded');
+    if (persistir) store.set(CONFIG.STORAGE.SIDEBAR, colapsada ? 'collapsed' : 'expanded');
+
+    const botao = $('sidebar-collapse');
+    if (botao) {
+        const rotulo = colapsada ? 'Expandir barra lateral' : 'Recolher barra lateral';
+        botao.setAttribute('aria-expanded', String(!colapsada));
+        botao.setAttribute('aria-label', rotulo);
+        botao.title = rotulo;
+    }
+    // Com a barra recolhida só os ícones aparecem: o nome vira dica (tooltip)
+    document.querySelectorAll('.sidebar .menu-item').forEach((item) => {
+        if (colapsada) item.setAttribute('title', item.textContent.trim());
+        else item.removeAttribute('title');
+    });
+}
+
+const toggleSidebar = () =>
+    aplicarSidebar(document.documentElement.getAttribute('data-sidebar') !== 'collapsed');
+
+function criarBotaoSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    if (!sidebar || $('sidebar-collapse')) return;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.id = 'sidebar-collapse';
+    botao.className = 'sidebar-collapse';
+    botao.innerHTML = '<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>';
+    botao.addEventListener('click', toggleSidebar);
+    sidebar.appendChild(botao);
+
+    aplicarSidebar(store.get(CONFIG.STORAGE.SIDEBAR) === 'collapsed', false);
+}
+
     function ligarEventosGlobais() {
         // Fecha o menu ao escolher um item (somente no mobile)
         document.querySelectorAll('.menu-item').forEach((item) => {
@@ -343,6 +379,7 @@
         applyTheme(store.get(CONFIG.STORAGE.THEME) || 'light', false);
         loadLocalDB();
         marcarMenuAtivo();
+        criarBotaoSidebar();
         ligarEventosGlobais();
 
         if (sb) {
