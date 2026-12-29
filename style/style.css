@@ -642,7 +642,7 @@ tr.disc td { padding: 26px 24px 10px; border-bottom: none; }
 .questoes-lista-total { min-width: 0; padding-bottom: 40px; }
 .questoes-lista-total .q-container { width: 100%; max-width: none; margin: 0; }
 .questoes-lista-total .q-container .enunciado,
-.questoes-lista-total .q-container .comentario { max-width: 78ch; }
+.questoes-lista-total .q-container .comentario { max-width: 100%; }
 .questoes-aside { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 769px) {
     .questoes-aside .timer-widget { position: static; width: 100%; }
