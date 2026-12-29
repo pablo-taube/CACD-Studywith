@@ -462,20 +462,25 @@
         </div>
       </div>
 
-      <div id="questions-render" class="questoes-lista-total"></div>
+      <div class="questoes-body-grid">
+        <div id="questions-render" class="questoes-lista-total"></div>
+
+        <!-- Timer: fica ao lado das questões, acompanhando a rolagem -->
+        <aside class="questoes-aside" aria-label="Cronômetro">
+          <div class="timer-widget">
+            <p class="timer-label">Timer</p>
+            <div class="timer-clock" id="clock">00:00:00</div>
+            <div class="timer-actions">
+              <button type="button" onclick="toggleTimer()" id="btn-timer">
+                Iniciar
+              </button>
+              <button type="button" onclick="resetTimer()">Reset</button>
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
 
-    <!-- Timer -->
-    <div class="timer-widget">
-      <p class="timer-label">Timer</p>
-      <div class="timer-clock" id="clock">00:00:00</div>
-      <div class="timer-actions">
-        <button type="button" onclick="toggleTimer()" id="btn-timer">
-          Iniciar
-        </button>
-        <button type="button" onclick="resetTimer()">Reset</button>
-      </div>
-    </div>
     <script src="../js/core.js"></script>
     <script src="../js/app.js"></script>
   </body>

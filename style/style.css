@@ -633,3 +633,20 @@ tr.disc td { padding: 26px 24px 10px; border-bottom: none; }
 [data-theme="dark"] .rev-input { color-scheme: dark; }
 .rev-reset { padding: 2px 7px; border: none; border-radius: 50%; background: none; color: var(--text-muted); font-size: 14px; cursor: pointer; }
 .rev-reset:hover { color: var(--accent-color); background: var(--accent-soft); }
+
+/* ─── 38. QUESTÕES: BLOCO ALINHADO AO PAINEL DE FILTROS ──────────── */
+/* Mesmas colunas do cabeçalho (conteúdo | 280px): as questões começam na
+   borda esquerda do painel e o timer fica sob o placar, sem cobrir nada. */
+.questoes-body-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
+.questoes-lista-total { min-width: 0; padding-bottom: 40px; }
+.questoes-lista-total .q-container { width: 100%; max-width: none; margin: 0; }
+.questoes-lista-total .q-container .enunciado,
+.questoes-lista-total .q-container .comentario { max-width: 78ch; }
+.questoes-aside { position: sticky; top: 16px; }
+@media (min-width: 769px) {
+    .questoes-aside .timer-widget { position: static; width: 100%; }
+}
+@media (max-width: 768px) {
+    .questoes-body-grid { grid-template-columns: 1fr; }
+    .questoes-aside { position: static; }
+}
