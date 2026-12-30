@@ -655,3 +655,22 @@ tr.disc td { padding: 26px 24px 10px; border-bottom: none; }
     .questoes-aside { order: 2; position: static; }
     .questoes-lista-total { order: 3; display: flex; padding-bottom: 120px; }
 }
+
+/* ─── 39. QUESTÕES: DESTAQUE DA RESPOSTA CERTA, ERRADA ESMAECIDA ─── */
+/* A alternativa correta fica sólida (a que importa); a errada que você
+   marcou fica apagada e riscada. Vale também quando você acerta. */
+:root { --correct-strong: #1F7A4F; }
+[data-theme="dark"] { --correct-strong: #2E8F63; }
+.opt-btn.correct {
+    background-color: var(--correct-strong) !important;
+    border-color: var(--correct-strong) !important;
+    color: #fff !important;
+    font-weight: 600;
+}
+.opt-btn.wrong {
+    opacity: 0.5;
+    font-weight: 400;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+    transition: opacity 0.3s;
+}
