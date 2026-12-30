@@ -261,6 +261,47 @@
         });
     }
 
+    const ICONE_USUARIO = '<svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+
+function renderUsuario() {
+    const grupo = document.querySelector('.menu-group-bottom');
+    if (!grupo) return;
+
+    let chip = $('user-chip');
+    if (!chip) {
+        chip = document.createElement('div');
+        chip.id = 'user-chip';
+        const rotulo = grupo.querySelector('.menu-label');
+        if (rotulo) rotulo.insertAdjacentElement('afterend', chip);
+        else grupo.prepend(chip);
+    }
+
+    const email = state.session?.user?.email;
+    if (email) {
+        chip.className = 'user-chip';
+        chip.title = email;
+        chip.removeAttribute('role');
+        chip.removeAttribute('tabindex');
+        chip.onclick = null;
+        chip.onkeydown = null;
+        chip.innerHTML =
+            `<span class="user-avatar">${escapeHtml(email.charAt(0).toUpperCase())}</span>` +
+            `<span class="user-text"><small>Logado como</small><strong>${escapeHtml(email)}</strong></span>`;
+    } else {
+        chip.className = 'user-chip offline';
+        chip.title = 'Entrar na conta';
+        chip.setAttribute('role', 'button');
+        chip.tabIndex = 0;
+        chip.onclick = openAuthModal;
+        chip.onkeydown = (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAuthModal(); }
+        };
+        chip.innerHTML =
+            `<span class="user-avatar">${ICONE_USUARIO}</span>` +
+            '<span class="user-text"><small>Modo offline</small><strong>Entrar na conta</strong></span>';
+    }
+}
+
     function aplicarSidebar(colapsada, persistir = true) {
     document.documentElement.setAttribute('data-sidebar', colapsada ? 'collapsed' : 'expanded');
     if (persistir) store.set(CONFIG.STORAGE.SIDEBAR, colapsada ? 'collapsed' : 'expanded');
@@ -389,8 +430,10 @@ function criarBotaoSidebar() {
             } catch (err) {
                 console.error('Falha ao obter a sessão:', err);
             }
-            sb.auth.onAuthStateChange((_evento, session) => { state.session = session; });
-        }
+            sb.auth.onAuthStateChange((_evento, session) => { state.session = session; renderUsuario(); });
+    }
+        renderUsuario();                                   // ← NOVA
+
 
         if (state.session) {
             await fetchRemoteDB();
